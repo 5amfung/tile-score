@@ -45,7 +45,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 ## Features
 
 - [New game and setup](./new-game-and-setup.md) covers opening setup, entering four names, turn duration validation, dismissing the number pad, starting a game, and persisting it.
-- [Turn timer](./turn-timer.md) covers starting, pausing, resuming, resetting, expiration, and holding timer state across Round History and End Round.
+- [Turn timer](./turn-timer.md) covers starting, pausing, resuming, resetting, expiration, and holding timer state across Round History, Game History, and End Round.
 - [Score and edit rounds](./score-and-edit-rounds.md) covers keypad penalty entry, automatic winner inference, four-penalty recovery, canceling a draft, saving, editing, deleting, and renumbering rounds.
 - [End game and history](./end-game-and-history.md) covers ending a game, Final Standings medals, Game History cards, relaunch landing behavior, continuing a finished game, the offline privacy policy, and game deletion.
 - [Damaged history recovery](./damaged-history-recovery.md) covers launching with a damaged archive, retrying, canceling recovery, backing up the damaged file, and starting fresh.
