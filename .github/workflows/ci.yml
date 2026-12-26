@@ -14,12 +14,55 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          fetch-depth: 2
           persist-credentials: false
+
+      - name: Check whether verification is needed
+        id: changes
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]; then
+            exit 0
+          fi
+
+          # A multi-commit push can put the previous tip outside the shallow checkout.
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || exit 0
+          fi
+
+          files=$(mktemp) || exit 0
+          trap 'rm -f "$files"' EXIT
+          git diff --name-only -z --no-renames "$BASE_SHA^{commit}" HEAD -- > "$files" || exit 0
+          [[ -s "$files" ]] || exit 0
+
+          # Xcode bundles AppStore/en-US/privacy.md, so only list known standalone docs.
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              README.md|AGENTS.md|CHANGELOG.md|LICENSE) ;;
+              .agents/skills/*.md|.audit/listing.tsv) ;;
+              AppStore/README.md|AppStore/release.md|AppStore/overview.png) ;;
+              AppStore/en-US/listing.md|AppStore/en-US/support.md|AppStore/en-US/review-notes.txt) ;;
+              AppStore/en-US/*.png|AppStore/en-US/*.mp4) ;;
+              AppStore/source/*.png|AppStore/source/*.mp4) ;;
+              *) exit 0 ;;
+            esac
+          done < "$files"
+
+          echo "Skipping verification because only documentation or App Store media changed."
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+
       - run: ruby .github/scripts/select-xcode.rb >> "$GITHUB_ENV"
+        if: steps.changes.outputs.skip != 'true'
       - run: swift test
+        if: steps.changes.outputs.skip != 'true'
       - run: make build
+        if: steps.changes.outputs.skip != 'true'
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        if: steps.changes.outputs.skip != 'true'
         with:
           ruby-version: '3.4'
           bundler-cache: true
       - run: bundle exec ruby fastlane/release_test.rb
+        if: steps.changes.outputs.skip != 'true'
